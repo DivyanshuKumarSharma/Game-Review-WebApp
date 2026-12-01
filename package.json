@@ -1,36 +1,64 @@
 {
-  "name": "vite-react-typescript-starter",
+  "name": "playsuggest",
   "private": true,
-  "version": "0.0.0",
+  "version": "2.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
-    "lint": "eslint .",
-    "preview": "vite preview",
-    "typecheck": "tsc --noEmit -p tsconfig.app.json"
+    "dev": "node node_modules/vite/bin/vite.js",
+    "dev:fake": "node node_modules/vite/bin/vite.js --mode fake",
+    "fake-supabase": "node e2e/fake-supabase/server.ts",
+    "build": "node node_modules/vite/bin/vite.js build",
+    "build:fake": "node node_modules/vite/bin/vite.js build --mode fake",
+    "preview": "node node_modules/vite/bin/vite.js preview",
+    "preview:fake": "node node_modules/vite/bin/vite.js preview --mode fake --port 4173 --strictPort",
+    "lint": "node node_modules/eslint/bin/eslint.js . --max-warnings 0",
+    "typecheck": "node node_modules/typescript/bin/tsc --noEmit -p tsconfig.app.json && node node_modules/typescript/bin/tsc --noEmit -p tsconfig.tests.json",
+    "test": "node node_modules/vitest/vitest.mjs run",
+    "test:unit": "node node_modules/vitest/vitest.mjs run --project unit",
+    "test:db": "node node_modules/vitest/vitest.mjs run --project server",
+    "test:coverage": "node node_modules/vitest/vitest.mjs run --coverage",
+    "test:e2e": "node node_modules/@playwright/test/cli.js test",
+    "import:rawg": "node scripts/importRawgGames.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/inter": "^5.3.0",
+    "@fontsource-variable/space-grotesk": "^5.3.0",
+    "@sentry/react": "^11.19.0",
     "@supabase/supabase-js": "^2.57.4",
     "dotenv": "^17.3.1",
     "lucide-react": "^0.344.0",
     "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "react-dom": "^18.3.1",
+    "react-router-dom": "^7.18.7",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@electric-sql/pglite": "^0.6.0",
     "@eslint/js": "^9.9.1",
+    "@playwright/test": "^1.65.1",
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.13",
+    "@types/node": "^26.6.11",
     "@types/react": "^18.3.5",
     "@types/react-dom": "^18.3.0",
     "@vitejs/plugin-react": "^4.7.0",
+    "@vitest/coverage-v8": "^5.1.2",
     "autoprefixer": "^10.4.18",
     "eslint": "^9.9.1",
     "eslint-plugin-react-hooks": "^5.1.0-rc.0",
     "eslint-plugin-react-refresh": "^0.4.11",
     "globals": "^15.9.0",
+    "jsdom": "^31.0.1",
     "postcss": "^8.4.35",
     "tailwindcss": "^3.4.1",
     "typescript": "^5.5.3",
     "typescript-eslint": "^8.3.0",
-    "vite": "^7.3.1"
+    "vite": "^7.3.1",
+    "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=22.18"
   }
 }

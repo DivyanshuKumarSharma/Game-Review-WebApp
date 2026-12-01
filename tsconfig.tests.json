@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.app.json",
+  "compilerOptions": {
+    "types": ["node"],
+    "allowImportingTsExtensions": true,
+    "noEmit": true
+  },
+  "include": ["tests", "e2e", "supabase/functions/import-game/rawg.ts", "supabase/functions/import-game/rawg.test.ts", "src/vite-env.d.ts"]
+}

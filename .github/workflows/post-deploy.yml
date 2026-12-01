@@ -1,0 +1,38 @@
+name: Post-deploy checks
+
+# Vercel reports each preview and production deployment to GitHub. When one
+# succeeds, smoke-test it and run Lighthouse against the real URL and data.
+on: deployment_status
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    if: github.event.deployment_status.state == 'success'
+    runs-on: ubuntu-latest
+    env:
+      DEPLOY_URL: ${{ github.event.deployment_status.environment_url || github.event.deployment_status.target_url }}
+      VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+      SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+      SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: node node_modules/@playwright/test/cli.js install --with-deps chromium
+      - name: Smoke tests
+        run: node node_modules/@playwright/test/cli.js test -c playwright.deployed.config.ts
+      - name: Lighthouse
+        run: |
+          HEADERS='{}'
+          if [ -n "$VERCEL_AUTOMATION_BYPASS_SECRET" ]; then
+            HEADERS="{\"x-vercel-protection-bypass\": \"$VERCEL_AUTOMATION_BYPASS_SECRET\"}"
+          fi
+          npx --yes @lhci/cli@0.15.x collect --url="$DEPLOY_URL" --url="$DEPLOY_URL/leaderboard" \
+            --numberOfRuns=3 --settings.preset=desktop --settings.extraHeaders="$HEADERS"
+          npx --yes @lhci/cli@0.15.x upload --target=temporary-public-storage | tee lhci.txt
+          grep -o 'https://storage.googleapis.com[^ ]*' lhci.txt | sed 's/^/- /' >> "$GITHUB_STEP_SUMMARY" || true

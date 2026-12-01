@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /me
+Disallow: /squads
+Disallow: /join/
+Disallow: /add-game

@@ -1,0 +1,26 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "fake-supabase",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "e2e/fake-supabase/server.ts"
+      ],
+      "port": 54329
+    },
+    {
+      "name": "web-fake",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "node_modules/vite/bin/vite.js",
+        "--mode",
+        "fake",
+        "--port",
+        "5173",
+        "--strictPort"
+      ],
+      "port": 5173
+    }
+  ]
+}

@@ -1,220 +1,97 @@
-import { useState, useEffect } from 'react';
-import { Trophy, Medal, Award, Star, TrendingUp } from 'lucide-react';
-import { supabase } from '../lib/supabase';
-import { Game } from '../types';
-import { useRouter } from '../context/RouterContext';
+import { Link } from 'react-router-dom';
+import { Award, Info, Medal, Trophy } from 'lucide-react';
+import { useGames } from '../context/GamesContext';
+import { leaderboard, LEADERBOARD_CONFIDENCE } from '../lib/scoring';
+import { GameCover } from '../components/GameCover';
+import { EmptyState, Notice, PageHeader, Spinner } from '../components/ui';
 
-interface LeaderboardGame extends Game {
-  average_rating: number;
-  review_count: number;
-  rank: number;
-}
+const PODIUM = [
+  { icon: Trophy, colour: 'text-amber-400', ring: 'border-amber-400/50' },
+  { icon: Medal, colour: 'text-mist-300', ring: 'border-mist-300/40' },
+  { icon: Award, colour: 'text-rose-300', ring: 'border-rose-300/40' },
+];
 
-export function LeaderboardPage() {
-  const [games, setGames] = useState<LeaderboardGame[]>([]);
-  const [loading, setLoading] = useState(true);
-  const { navigateTo } = useRouter();
+export default function LeaderboardPage() {
+  const { games, loading, error } = useGames();
+  const board = leaderboard(games);
 
-  useEffect(() => {
-    fetchLeaderboard();
-  }, []);
-
-  async function fetchLeaderboard() {
-    try {
-      const { data: gamesData, error: gamesError } = await supabase
-        .from('games')
-        .select('*');
-
-      if (gamesError) throw gamesError;
-
-      const { data: reviewsData, error: reviewsError } = await supabase
-        .from('reviews')
-        .select('game_id, rating');
-
-      if (reviewsError) throw reviewsError;
-
-      const gamesWithRatings = (gamesData || []).map(game => {
-        const gameReviews = (reviewsData || []).filter(r => r.game_id === game.id);
-        const avgRating = gameReviews.length > 0
-          ? gameReviews.reduce((sum, r) => sum + r.rating, 0) / gameReviews.length
-          : 0;
-
-        return {
-          ...game,
-          average_rating: avgRating,
-          review_count: gameReviews.length,
-          rank: 0
-        };
-      });
-
-      const sortedGames = gamesWithRatings
-        .sort((a, b) => {
-          if (b.average_rating !== a.average_rating) {
-            return b.average_rating - a.average_rating;
-          }
-          return b.review_count - a.review_count;
-        })
-        .map((game, index) => ({ ...game, rank: index + 1 }));
-
-      setGames(sortedGames);
-    } catch (error) {
-      console.error('Error fetching leaderboard:', error);
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  function getRankIcon(rank: number) {
-    switch (rank) {
-      case 1:
-        return <Trophy className="w-8 h-8 text-yellow-400" />;
-      case 2:
-        return <Medal className="w-8 h-8 text-gray-400" />;
-      case 3:
-        return <Award className="w-8 h-8 text-amber-600" />;
-      default:
-        return <div className="w-8 h-8 flex items-center justify-center text-gray-500 font-bold text-lg">#{rank}</div>;
-    }
-  }
-
-  function getRankBadgeColor(rank: number) {
-    switch (rank) {
-      case 1:
-        return 'from-yellow-500 to-yellow-600';
-      case 2:
-        return 'from-gray-400 to-gray-500';
-      case 3:
-        return 'from-amber-600 to-amber-700';
-      default:
-        return 'from-gray-700 to-gray-800';
-    }
-  }
-
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-screen bg-gray-950">
-        <div className="text-cyan-400 text-xl">Loading leaderboard...</div>
-      </div>
-    );
-  }
+  if (loading) return <Spinner label="Loading leaderboard" />;
 
   return (
-    <div className="min-h-screen bg-gray-950">
-      <div className="bg-gradient-to-b from-gray-900 to-gray-950 border-b border-gray-800">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-          <div className="flex items-center space-x-3 mb-4">
-            <Trophy className="w-10 h-10 text-cyan-400" />
-            <h1 className="text-4xl font-bold text-white">Game Leaderboard</h1>
-          </div>
-          <p className="text-gray-400">Top-rated games based on community reviews</p>
-        </div>
-      </div>
+    <>
+      <PageHeader eyebrow="Leaderboard" title="The community's best">
+        Ranked by a Bayesian average: a game's score is pulled toward the site average until it has about{' '}
+        {LEADERBOARD_CONFIDENCE} reviews, so one 10/10 can&apos;t take first place.
+      </PageHeader>
+      {error && <Notice>{error}</Notice>}
 
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {games.slice(0, 3).length > 0 && (
-          <div className="mb-8">
-            <h2 className="text-2xl font-bold text-white mb-4 flex items-center space-x-2">
-              <TrendingUp className="w-6 h-6 text-cyan-400" />
-              <span>Top 3 Games</span>
-            </h2>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {games.slice(0, 3).map((game) => (
-                <div
-                  key={game.id}
-                  onClick={() => navigateTo('game', game.id)}
-                  className="relative bg-gray-900 rounded-lg border border-gray-800 overflow-hidden cursor-pointer hover:border-cyan-500 transition-all group"
-                >
-                  <div className={`absolute top-0 left-0 right-0 h-1 bg-gradient-to-r ${getRankBadgeColor(game.rank)}`}></div>
-                  <div className="p-6">
-                    <div className="flex items-start justify-between mb-4">
-                      {getRankIcon(game.rank)}
-                      <div className="flex items-center space-x-1">
-                        <Star className="w-5 h-5 text-yellow-400 fill-yellow-400" />
-                        <span className="text-xl font-bold text-white">{game.average_rating.toFixed(1)}</span>
-                      </div>
-                    </div>
-                    <img
-                      src={game.image_url}
-                      alt={game.title}
-                      className="w-full h-32 object-cover rounded-lg mb-4 group-hover:scale-105 transition-transform"
-                    />
-                    <h3 className="text-lg font-bold text-white mb-1">{game.title}</h3>
-                    <p className="text-sm text-gray-400 mb-2">{game.developer}</p>
+      {board.length === 0 ? (
+        <EmptyState icon={<Trophy className="h-6 w-6" />} title="No reviews yet">
+          The leaderboard fills up as people review games.
+        </EmptyState>
+      ) : (
+        <>
+          <ol className="mb-10 grid gap-5 md:grid-cols-3">
+            {board.slice(0, 3).map(({ game, weighted, rank }, i) => {
+              const { icon: Icon, colour, ring } = PODIUM[i];
+              return (
+                <li key={game.id} className={`surface group relative overflow-hidden border ${ring}`}>
+                  <GameCover src={game.image_url} title={game.title} eager className="aspect-video w-full" />
+                  <div className="p-5">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs px-2 py-1 bg-cyan-500/20 text-cyan-400 rounded">{game.genre}</span>
-                      <span className="text-xs text-gray-500">{game.review_count} reviews</span>
+                      <Icon className={`h-7 w-7 ${colour}`} aria-label={`Rank ${rank}`} />
+                      <span className="font-display text-3xl font-bold text-mist-50">{weighted.toFixed(2)}</span>
                     </div>
+                    <h2 className="mt-3 font-display text-lg font-semibold">
+                      <Link to={`/games/${game.slug}`} className="after:absolute after:inset-0 hover:text-lime-400">
+                        {game.title}
+                      </Link>
+                    </h2>
+                    <p className="text-sm text-mist-400">
+                      {Number(game.avg_rating).toFixed(1)} average from {game.review_count} review{game.review_count === 1 ? '' : 's'}
+                    </p>
                   </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
+                </li>
+              );
+            })}
+          </ol>
 
-        <div className="bg-gray-900 rounded-lg border border-gray-800 overflow-hidden">
-          <div className="grid grid-cols-12 gap-4 px-6 py-4 bg-gray-800 text-gray-400 text-sm font-semibold">
-            <div className="col-span-1">Rank</div>
-            <div className="col-span-5">Game</div>
-            <div className="col-span-2">Genre</div>
-            <div className="col-span-2">Rating</div>
-            <div className="col-span-2">Reviews</div>
-          </div>
-
-          <div className="divide-y divide-gray-800">
-            {games.map((game) => (
-              <div
-                key={game.id}
-                onClick={() => navigateTo('game', game.id)}
-                className="grid grid-cols-12 gap-4 px-6 py-4 hover:bg-gray-800 transition-colors cursor-pointer items-center"
-              >
-                <div className="col-span-1 flex items-center">
-                  {game.rank <= 3 ? (
-                    getRankIcon(game.rank)
-                  ) : (
-                    <span className="text-gray-500 font-semibold">#{game.rank}</span>
-                  )}
-                </div>
-
-                <div className="col-span-5 flex items-center space-x-3">
-                  <img
-                    src={game.image_url}
-                    alt={game.title}
-                    className="w-12 h-12 object-cover rounded"
-                  />
-                  <div>
-                    <h3 className="text-white font-semibold">{game.title}</h3>
-                    <p className="text-sm text-gray-400">{game.developer}</p>
-                  </div>
-                </div>
-
-                <div className="col-span-2">
-                  <span className="text-xs px-2 py-1 bg-cyan-500/20 text-cyan-400 rounded">{game.genre}</span>
-                </div>
-
-                <div className="col-span-2">
-                  <div className="flex items-center space-x-1">
-                    <Star className="w-4 h-4 text-yellow-400 fill-yellow-400" />
-                    <span className="text-white font-semibold">
-                      {game.average_rating > 0 ? game.average_rating.toFixed(1) : 'N/A'}
+          <div className="surface overflow-x-auto">
+            <table className="w-full min-w-[560px] text-left text-sm">
+              <caption className="sr-only">All ranked games</caption>
+              <thead className="border-b border-ink-700 text-xs uppercase tracking-wider text-mist-500">
+                <tr>
+                  <th scope="col" className="px-5 py-3">Rank</th>
+                  <th scope="col" className="px-5 py-3">Game</th>
+                  <th scope="col" className="px-5 py-3 text-right">
+                    <span className="inline-flex items-center gap-1" title="Bayesian average used for ranking">
+                      Score <Info className="h-3 w-3" aria-hidden />
                     </span>
-                  </div>
-                </div>
-
-                <div className="col-span-2">
-                  <span className="text-gray-400">{game.review_count}</span>
-                </div>
-              </div>
-            ))}
+                  </th>
+                  <th scope="col" className="px-5 py-3 text-right">Average</th>
+                  <th scope="col" className="px-5 py-3 text-right">Reviews</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-ink-800">
+                {board.map(({ game, weighted, rank }) => (
+                  <tr key={game.id} className="hover:bg-ink-850">
+                    <td className="px-5 py-3 font-display font-bold text-mist-400">#{rank}</td>
+                    <td className="px-5 py-3">
+                      <Link to={`/games/${game.slug}`} className="flex items-center gap-3 font-medium text-mist-50 hover:text-lime-400">
+                        <GameCover src={game.image_url} title={game.title} className="h-10 w-16 rounded-md" />
+                        {game.title}
+                      </Link>
+                    </td>
+                    <td className="px-5 py-3 text-right font-display font-bold text-lime-400">{weighted.toFixed(2)}</td>
+                    <td className="px-5 py-3 text-right text-mist-300">{Number(game.avg_rating).toFixed(1)}</td>
+                    <td className="px-5 py-3 text-right text-mist-400">{game.review_count}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
-        </div>
-
-        {games.length === 0 && (
-          <div className="text-center py-12">
-            <Trophy className="w-16 h-16 text-gray-700 mx-auto mb-4" />
-            <p className="text-gray-500 text-lg">No games in the leaderboard yet.</p>
-          </div>
-        )}
-      </div>
-    </div>
+        </>
+      )}
+    </>
   );
 }

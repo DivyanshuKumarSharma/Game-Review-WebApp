@@ -1,3 +1,67 @@
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/space-grotesk';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+
+  html {
+    @apply bg-ink-950 text-mist-100 antialiased;
+    font-feature-settings: 'cv11', 'ss01';
+  }
+
+  body {
+    @apply min-h-screen font-sans;
+    background-image:
+      radial-gradient(60rem 30rem at 85% -10%, rgba(200, 246, 92, 0.07), transparent 60%),
+      radial-gradient(50rem 30rem at -10% 10%, rgba(255, 111, 156, 0.06), transparent 60%);
+    background-attachment: fixed;
+  }
+
+  h1, h2, h3 {
+    @apply font-display tracking-tight;
+  }
+
+  :focus-visible {
+    @apply outline-none ring-2 ring-lime-400 ring-offset-2 ring-offset-ink-950;
+  }
+
+  ::selection {
+    @apply bg-lime-400 text-ink-950;
+  }
+
+  input[type='range'] {
+    @apply accent-lime-400;
+  }
+}
+
+@layer components {
+  .surface {
+    @apply rounded-2xl border border-ink-700/70 bg-ink-900/80 shadow-card backdrop-blur;
+  }
+
+  .input {
+    @apply w-full rounded-xl border border-ink-700 bg-ink-950/70 px-4 py-2.5 text-mist-50 placeholder-mist-500
+      transition-colors focus:border-lime-400 focus:outline-none focus:ring-1 focus:ring-lime-400;
+  }
+
+  .chip {
+    @apply inline-flex items-center gap-1 rounded-full border border-ink-600 bg-ink-800/80 px-2.5 py-0.5 text-xs font-medium text-mist-300;
+  }
+
+  .eyebrow {
+    @apply font-display text-xs font-semibold uppercase tracking-[0.18em] text-lime-400;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

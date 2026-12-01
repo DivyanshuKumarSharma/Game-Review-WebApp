@@ -21,3 +21,13 @@ dist-ssr
 *.sln
 *.sw?
 .env
+
+# Test and audit output
+coverage
+test-results
+playwright-report
+blob-report
+.lighthouseci
+
+# Local database backups
+supabase/.backups/
