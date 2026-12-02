@@ -1,0 +1,85 @@
+name: Security
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  schedule:
+    - cron: '17 6 * * 1' # Mondays, to catch newly published vulnerabilities
+
+permissions:
+  contents: read
+
+jobs:
+  zap:
+    name: OWASP ZAP baseline scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build:fake
+      - name: Serve the production build with its security headers
+        run: |
+          node e2e/fake-supabase/server.ts &
+          npm run preview:fake &
+          npx --yes wait-on@8 http://127.0.0.1:54329/__health http://localhost:4173
+      # Passive scan of the running app. Rules marked FAIL in .zap/rules.tsv
+      # (missing CSP, clickjacking and MIME-sniffing protection, and so on)
+      # fail the build; everything else is reported in the artifact.
+      - uses: zaproxy/action-baseline@v0.14.0
+        with:
+          target: http://localhost:4173
+          rules_file_name: .zap/rules.tsv
+          cmd_options: '-I'
+          allow_issue_writing: false
+          artifact_name: zap-report
+
+  codeql:
+    name: CodeQL
+    runs-on: ubuntu-latest
+    permissions:
+      security-events: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: github/codeql-action/init@v3
+        with:
+          languages: javascript-typescript
+          queries: security-extended
+      - uses: github/codeql-action/analyze@v3
+
+  dependencies:
+    name: Dependency audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      # Only what ships to browsers: dev tooling vulnerabilities don't reach users.
+      - run: npm audit --omit=dev --audit-level=high
+
+  dependency-review:
+    name: Dependency review
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/dependency-review-action@v4
+        with:
+          fail-on-severity: high
+
+  secrets:
+    name: Secret scanning (gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

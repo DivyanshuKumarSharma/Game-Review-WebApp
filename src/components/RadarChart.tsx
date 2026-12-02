@@ -1,141 +1,118 @@
-interface RadarChartProps {
-  data: {
-    gameplay: number;
-    graphics: number;
-    story: number;
-    sound: number;
-    value: number;
-  };
-  size?: number;
-  /** The score that reaches the outer ring. Game scores run from 0 to 10. */
-  maxValue?: number;
+import { CATEGORIES, CATEGORY_LABELS, type CategoryScores } from '../types';
+import { radarLabelPoint, radarPoint } from '../lib/radar';
+
+export interface RadarSeries {
+  label: string;
+  scores: CategoryScores;
+  /** CSS colour for the outline and points. */
+  colour: string;
+  dashed?: boolean;
 }
 
-export function RadarChart({ data, size = 300, maxValue = 10 }: RadarChartProps) {
-  const categories = [
-    { key: 'gameplay', label: 'Gameplay', value: data.gameplay },
-    { key: 'graphics', label: 'Graphics', value: data.graphics },
-    { key: 'story', label: 'Story', value: data.story },
-    { key: 'sound', label: 'Sound', value: data.sound },
-    { key: 'value', label: 'Value', value: data.value },
-  ];
+/**
+ * Hand-drawn SVG radar chart for one or more score sets on a 0–10 scale
+ * (no chart library). Out-of-range values are clamped to the chart.
+ */
+export function RadarChart({
+  series,
+  size = 300,
+  max = 10,
+  showValues = true,
+  title,
+}: {
+  series: RadarSeries[];
+  size?: number;
+  max?: number;
+  showValues?: boolean;
+  title: string;
+}) {
+  const centre = size / 2;
+  const radius = size / 2 - (size >= 200 ? 48 : 18);
+  const rings = [0.2, 0.4, 0.6, 0.8, 1];
 
-  const center = size / 2;
-  const maxRadius = (size / 2) - 60;
-  const levels = 5;
-  const angleStep = (Math.PI * 2) / categories.length;
+  const outline = (ratio: number) =>
+    CATEGORIES.map((_, i) => radarPoint(i, ratio * max, max, radius, centre))
+      .map((p, i) => `${i ? 'L' : 'M'}${p.x.toFixed(1)},${p.y.toFixed(1)}`)
+      .join(' ') + ' Z';
 
-  function polarToCartesian(angle: number, radius: number) {
-    return {
-      x: center + radius * Math.cos(angle - Math.PI / 2),
-      y: center + radius * Math.sin(angle - Math.PI / 2),
-    };
-  }
-
-  const levelPaths = Array.from({ length: levels }, (_, i) => {
-    const radius = (maxRadius / levels) * (i + 1);
-    const points = categories.map((_, index) => {
-      const angle = angleStep * index;
-      return polarToCartesian(angle, radius);
-    });
-    return points.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x} ${p.y}`).join(' ') + ' Z';
-  });
-
-  const dataPoints = categories.map((cat, index) => {
-    const angle = angleStep * index;
-    // Clamp so a bad value can't draw outside the chart or through the center.
-    const ratio = Math.min(Math.max(Number(cat.value) / maxValue, 0), 1);
-    const radius = ratio * maxRadius;
-    return polarToCartesian(angle, radius);
-  });
-
-  const dataPath = dataPoints.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x} ${p.y}`).join(' ') + ' Z';
-
-  const axisLines = categories.map((_, index) => {
-    const angle = angleStep * index;
-    const end = polarToCartesian(angle, maxRadius);
-    return { start: { x: center, y: center }, end };
-  });
-
-  const labels = categories.map((cat, index) => {
-    const angle = angleStep * index;
-    const labelRadius = maxRadius + 35;
-    const pos = polarToCartesian(angle, labelRadius);
-    return { ...pos, label: cat.label, value: cat.value };
-  });
+  const description = series
+    .map((s) => `${s.label}: ${CATEGORIES.map((c) => `${CATEGORY_LABELS[c]} ${s.scores[c].toFixed(1)}`).join(', ')}`)
+    .join('. ');
 
   return (
-    <svg width={size} height={size} className="mx-auto">
-      <defs>
-        <radialGradient id="radarGradient">
-          <stop offset="0%" stopColor="rgb(6, 182, 212)" stopOpacity="0.4" />
-          <stop offset="100%" stopColor="rgb(59, 130, 246)" stopOpacity="0.1" />
-        </radialGradient>
-      </defs>
-
-      {levelPaths.map((path, i) => (
-        <path
-          key={i}
-          d={path}
-          fill="none"
-          stroke="rgb(55, 65, 81)"
-          strokeWidth="1"
-          opacity={0.3}
-        />
+    <svg
+      viewBox={`0 0 ${size} ${size}`}
+      width={size}
+      height={size}
+      className="mx-auto h-auto max-w-full overflow-visible"
+      role="img"
+      aria-label={`${title}. ${description}`}
+    >
+      {rings.map((r) => (
+        <path key={r} d={outline(r)} fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth={1} />
       ))}
+      {CATEGORIES.map((c, i) => {
+        const end = radarPoint(i, max, max, radius, centre);
+        return <line key={c} x1={centre} y1={centre} x2={end.x} y2={end.y} stroke="rgba(255,255,255,0.08)" />;
+      })}
 
-      {axisLines.map((line, i) => (
-        <line
-          key={i}
-          x1={line.start.x}
-          y1={line.start.y}
-          x2={line.end.x}
-          y2={line.end.y}
-          stroke="rgb(75, 85, 99)"
-          strokeWidth="1"
-          opacity={0.5}
-        />
-      ))}
+      {series.map((s) => {
+        const points = CATEGORIES.map((c, i) => radarPoint(i, s.scores[c], max, radius, centre));
+        const d = points.map((p, i) => `${i ? 'L' : 'M'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ') + ' Z';
+        return (
+          <g key={s.label}>
+            <path
+              d={d}
+              fill={s.colour}
+              fillOpacity={s.dashed ? 0.04 : 0.16}
+              stroke={s.colour}
+              strokeWidth={2}
+              strokeDasharray={s.dashed ? '5 4' : undefined}
+              strokeLinejoin="round"
+            />
+            {!s.dashed && points.map((p, i) => <circle key={i} cx={p.x} cy={p.y} r={3.5} fill={s.colour} />)}
+          </g>
+        );
+      })}
 
-      <path
-        d={dataPath}
-        fill="url(#radarGradient)"
-        stroke="rgb(6, 182, 212)"
-        strokeWidth="2"
-      />
-
-      {dataPoints.map((point, i) => (
-        <circle
-          key={i}
-          cx={point.x}
-          cy={point.y}
-          r="4"
-          fill="rgb(6, 182, 212)"
-          stroke="rgb(8, 145, 178)"
-          strokeWidth="2"
-        />
-      ))}
-
-      {labels.map((label, i) => (
-        <g key={i}>
-          <text
-            x={label.x}
-            y={label.y}
-            textAnchor="middle"
-            className="fill-gray-300 text-sm font-medium"
-          >
-            {label.label}
-          </text>
-          <text
-            x={label.x}
-            y={label.y + 16}
-            textAnchor="middle"
-            className="fill-cyan-400 text-xs font-bold"
-          >
-            {label.value}
-          </text>
-        </g>
-      ))}
+      {size >= 200 &&
+        CATEGORIES.map((c, i) => {
+          const p = radarLabelPoint(i, radius + 22, centre);
+          const first = series[0];
+          return (
+            <g key={c}>
+              <text x={p.x} y={p.y} textAnchor="middle" className="fill-mist-300 font-sans text-[12px] font-medium">
+                {CATEGORY_LABELS[c]}
+              </text>
+              {showValues && first && (
+                <text
+                  x={p.x}
+                  y={p.y + 15}
+                  textAnchor="middle"
+                  className="font-display text-[12px] font-bold"
+                  fill={first.colour}
+                >
+                  {first.scores[c].toFixed(1)}
+                </text>
+              )}
+            </g>
+          );
+        })}
     </svg>
+  );
+}
+
+export function RadarLegend({ series }: { series: RadarSeries[] }) {
+  return (
+    <ul className="mt-3 flex flex-wrap justify-center gap-4 text-xs text-mist-400">
+      {series.map((s) => (
+        <li key={s.label} className="flex items-center gap-2">
+          <svg width="18" height="6" aria-hidden>
+            <line x1="0" y1="3" x2="18" y2="3" stroke={s.colour} strokeWidth="2.5" strokeDasharray={s.dashed ? '4 3' : undefined} />
+          </svg>
+          {s.label}
+        </li>
+      ))}
+    </ul>
   );
 }
