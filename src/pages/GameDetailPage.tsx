@@ -92,9 +92,14 @@ export default function GameDetailPage() {
   const [editing, setEditing] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
+  // The shared catalogue has fresh review stats but no descriptions, so the page
+  // shows the cached game at once and loads its own full row for the description.
   const cached = bySlug(slug);
-  const fetched = useAsync(() => (cached ? Promise.resolve(cached) : fetchGameBySlug(slug)), [slug, cached]);
-  const game = cached ?? fetched.data;
+  const fetched = useAsync(() => fetchGameBySlug(slug), [slug]);
+  const game = useMemo(
+    () => (cached ? { ...cached, description: fetched.data?.description ?? '' } : fetched.data),
+    [cached, fetched.data]
+  );
 
   const reviews = useAsync(() => (game ? fetchReviews(game.id) : Promise.resolve([])), [game?.id]);
   const squadmates = useAsync(() => (userId ? fetchSquadmateIds() : Promise.resolve(new Set<string>())), [userId]);

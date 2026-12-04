@@ -504,9 +504,10 @@ async function handle(req: IncomingMessage, res: ServerResponse) {
       let list = rows(table).filter((r) => visible(table, r, user) && matches(r, params));
       list = order(list, params.get('order'));
       const limit = params.get('limit');
+      const offset = Number(params.get('offset') ?? 0);
       const total = list.length;
-      if (limit) list = list.slice(0, Number(limit));
-      const range = { 'Content-Range': `0-${Math.max(list.length - 1, 0)}/${prefer.includes('count=') ? total : '*'}` };
+      list = list.slice(offset, limit ? offset + Number(limit) : undefined);
+      const range = { 'Content-Range': `${offset}-${offset + Math.max(list.length - 1, 0)}/${prefer.includes('count=') ? total : '*'}` };
       if (method === 'HEAD') return send(res, 200, undefined, range);
       const projected = list.map((r) => project(table, r, select, user));
       if (wantsObject) return respond(list);

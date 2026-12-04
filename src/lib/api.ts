@@ -35,11 +35,41 @@ function normaliseGame(row: GameWithStats): GameWithStats {
 
 // --- Games -------------------------------------------------------------------
 
+// Every column of games_with_stats except description: only the game page
+// shows it, and with thousands of games it would be most of the download.
+const CATALOGUE_COLUMNS = [
+  'id', 'slug', 'title', 'release_date', 'developer', 'publisher', 'image_url', 'genre', 'platform',
+  'gameplay_score', 'graphics_score', 'story_score', 'sound_score', 'value_score', 'rawg_id', 'created_at',
+  'review_count', 'avg_rating', 'rating_stddev', 'avg_gameplay', 'avg_graphics', 'avg_story', 'avg_sound', 'avg_value',
+].join(',');
+
+// Supabase returns at most 1,000 rows per request, so the catalogue loads in pages.
+const CATALOGUE_PAGE = 1000;
+
+// Oldest first, so a game added while the pages load lands at the end instead
+// of pushing every row down a place (which would repeat a game across pages).
+function cataloguePage(from: number, count?: 'exact') {
+  return supabase
+    .from('games_with_stats')
+    .select(CATALOGUE_COLUMNS, { count })
+    .order('created_at')
+    .order('id')
+    .range(from, from + CATALOGUE_PAGE - 1);
+}
+
+/** The whole catalogue, without descriptions (description is ''). Use fetchGameBySlug for one full game. */
 export async function fetchGames(): Promise<GameWithStats[]> {
-  const rows = unwrap(
-    await supabase.from('games_with_stats').select('*').order('created_at', { ascending: false })
-  );
-  return (rows as GameWithStats[]).map(normaliseGame);
+  const first = await cataloguePage(0, 'exact');
+  if (first.error) throw first.error;
+  const pages = [first.data ?? []];
+  const starts = [];
+  for (let from = CATALOGUE_PAGE; from < (first.count ?? 0); from += CATALOGUE_PAGE) starts.push(from);
+  for (const page of await Promise.all(starts.map((from) => cataloguePage(from)))) {
+    pages.push(unwrap(page));
+  }
+  return (pages.flat() as unknown as GameWithStats[])
+    .reverse() // newest first
+    .map((row) => normaliseGame({ ...row, description: '' }));
 }
 
 export async function fetchGameBySlug(slug: string): Promise<GameWithStats | null> {

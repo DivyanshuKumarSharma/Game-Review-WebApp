@@ -4,9 +4,9 @@ import { friendlyError } from '../lib/errors';
 import { reportError } from '../lib/monitoring';
 import type { GameWithStats } from '../types';
 
-// The catalogue (a few hundred rows of games plus their SQL-computed stats) is
-// loaded once and shared by every page, then refreshed after a review changes
-// the numbers.
+// The catalogue (thousands of games, without descriptions, plus their
+// SQL-computed stats) is loaded once and shared by every page, then refreshed
+// after a review changes the numbers.
 
 interface GamesContextValue {
   games: GameWithStats[];
