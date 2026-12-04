@@ -147,7 +147,7 @@ npm run dev:fake           # terminal 2, then open http://localhost:5173
 
 1. `cp .env.example .env` and fill in `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
 2. Apply `supabase/migrations/` in order (`supabase db push`, or paste them into the SQL editor).
-3. Optionally import games: put `SUPABASE_SERVICE_ROLE_KEY` and `RAWG_API_KEY` in `.env` and run `npm run import:rawg` (or `npm run import:rawg -- --backfill` to refresh details of games already imported).
+3. Optionally import games: put `SUPABASE_SERVICE_ROLE_KEY` and `RAWG_API_KEY` in `.env` and run `npm run import:rawg -- --top 5000` to add RAWG's 5,000 most-added games (`--dry-run` first shows what it would fetch). `npm run import:rawg -- --backfill` fills in details for games that lack them. Each new game costs one request from RAWG's free 20,000 a month, so the script stops at a request budget (`--budget`, default 6000). Anything else can be added from the Add game page.
 4. For in-app game search, deploy the Edge Function: `supabase functions deploy import-game` and set its secrets: `supabase secrets set RAWG_API_KEY=... ALLOWED_ORIGINS=https://your-site.vercel.app`.
 5. `npm run dev`.
 
