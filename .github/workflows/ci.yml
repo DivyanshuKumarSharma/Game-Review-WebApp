@@ -32,7 +32,7 @@ jobs:
         if: always()
         run: |
           node -e "const s=require('./coverage/coverage-summary.json').total;console.log('| | % |\n|---|---|\n'+['lines','statements','functions','branches'].map(k=>'| '+k+' | '+s[k].pct+' |').join('\n'))" >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: coverage
@@ -57,7 +57,7 @@ jobs:
       # Builds the app, serves it with the production security headers, and
       # runs it against the fake Supabase server in e2e/fake-supabase.
       - run: npm run test:e2e
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: playwright-report
@@ -84,7 +84,7 @@ jobs:
           npx --yes wait-on@8 http://127.0.0.1:54329/__health
       - name: Run Lighthouse CI
         run: npx --yes @lhci/cli@0.15.x autorun
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: lighthouse
