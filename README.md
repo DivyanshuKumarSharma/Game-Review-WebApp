@@ -5,7 +5,7 @@
 [![CI](https://github.com/DivyanshuKumarSharma/Game-Review-WebApp/actions/workflows/ci.yml/badge.svg)](https://github.com/DivyanshuKumarSharma/Game-Review-WebApp/actions/workflows/ci.yml)
 [![Security](https://github.com/DivyanshuKumarSharma/Game-Review-WebApp/actions/workflows/security.yml/badge.svg)](https://github.com/DivyanshuKumarSharma/Game-Review-WebApp/actions/workflows/security.yml)
 
-**Live:** _deploying to Vercel, link coming soon_
+**Live:** [playsuggest.chaosgamelab.com](https://playsuggest.chaosgamelab.com)
 
 **React 18 · TypeScript · Vite · Tailwind · Supabase (Postgres, Auth, RLS, Edge Functions, Realtime) · Vitest · PGlite · Playwright · GitHub Actions · OWASP ZAP · Lighthouse CI · Sentry**
 
